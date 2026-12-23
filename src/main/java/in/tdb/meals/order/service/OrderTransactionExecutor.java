@@ -101,13 +101,11 @@ public class OrderTransactionExecutor {
     }
 
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
-    public OrderCreationResult resolveExistingByIdempotencyKey(
+    public Optional<OrderCreationResult> findExistingByIdempotencyKey(
             String idempotencyKey, String requestHash) {
-        Order existing =
-                orderRepository
-                        .findWithItemsByIdempotencyKey(idempotencyKey)
-                        .orElseThrow(() -> new ApiException(ErrorCode.INTERNAL_ERROR));
-        return resolveExisting(existing, requestHash);
+        return orderRepository
+                .findWithItemsByIdempotencyKey(idempotencyKey)
+                .map(existing -> resolveExisting(existing, requestHash));
     }
 
     private OrderCreationResult resolveExisting(Order existing, String requestHash) {

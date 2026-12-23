@@ -49,8 +49,10 @@ public class OrderService {
             return transactionExecutor.createOrderInTransaction(
                     request, normalizedPhone, idempotencyKey, requestHash);
         } catch (DataIntegrityViolationException ex) {
-            log.debug("Concurrent order creation hit unique constraint, re-reading by key");
-            return transactionExecutor.resolveExistingByIdempotencyKey(idempotencyKey, requestHash);
+            log.debug("Order insert hit integrity constraint; checking idempotency key");
+            return transactionExecutor
+                    .findExistingByIdempotencyKey(idempotencyKey, requestHash)
+                    .orElseThrow(() -> ex);
         }
     }
 
