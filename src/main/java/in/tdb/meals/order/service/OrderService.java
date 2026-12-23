@@ -9,6 +9,7 @@ import in.tdb.meals.order.contract.OrderResponse;
 import in.tdb.meals.order.model.Order;
 import in.tdb.meals.order.repository.OrderRepository;
 import in.tdb.meals.order.service.OrderTransactionExecutor.OrderCreationResult;
+import in.tdb.meals.order.service.OrderTransactionExecutor.QuotaRowRaceException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OrderService {
 
+    private static final int MAX_QUOTA_ROW_RETRIES = 10;
+
     private final OrderTransactionExecutor transactionExecutor;
     private final OrderRepository orderRepository;
     private final Clock appClock;
@@ -45,15 +48,25 @@ public class OrderService {
 
         String requestHash = OrderRequestHasher.sha256(request, normalizedPhone);
 
-        try {
-            return transactionExecutor.createOrderInTransaction(
-                    request, normalizedPhone, idempotencyKey, requestHash);
-        } catch (DataIntegrityViolationException ex) {
-            log.debug("Order insert hit integrity constraint; checking idempotency key");
-            return transactionExecutor
-                    .findExistingByIdempotencyKey(idempotencyKey, requestHash)
-                    .orElseThrow(() -> ex);
+        for (int attempt = 1; attempt <= MAX_QUOTA_ROW_RETRIES; attempt++) {
+            try {
+                return transactionExecutor.createOrderInTransaction(
+                        request, normalizedPhone, idempotencyKey, requestHash);
+            } catch (QuotaRowRaceException ex) {
+                log.debug(
+                        "Retrying order creation after concurrent quota row insert (attempt={})",
+                        attempt);
+                if (attempt == MAX_QUOTA_ROW_RETRIES) {
+                    throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
+                }
+            } catch (DataIntegrityViolationException ex) {
+                log.debug("Order insert hit integrity constraint; checking idempotency key");
+                return transactionExecutor
+                        .findExistingByIdempotencyKey(idempotencyKey, requestHash)
+                        .orElseThrow(() -> ex);
+            }
         }
+        throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
     }
 
     @Transactional(readOnly = true)

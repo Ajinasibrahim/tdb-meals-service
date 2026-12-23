@@ -8,6 +8,7 @@ import jakarta.persistence.QueryHint;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
@@ -27,4 +28,19 @@ public interface DailyMealQuotaRepository extends JpaRepository<DailyMealQuota, 
             """)
     Optional<DailyMealQuota> findByMealTypeAndDateForUpdate(
             @Param("mealTypeId") UUID mealTypeId, @Param("mealDate") LocalDate mealDate);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = false)
+    @Query(
+            """
+            UPDATE DailyMealQuota q
+            SET q.bookedQty = q.bookedQty + :quantity
+            WHERE q.mealTypeId = :mealTypeId
+              AND q.mealDate = :mealDate
+              AND q.bookedQty + :quantity <= :dailyLimit
+            """)
+    int incrementIfWithinLimit(
+            @Param("mealTypeId") UUID mealTypeId,
+            @Param("mealDate") LocalDate mealDate,
+            @Param("quantity") int quantity,
+            @Param("dailyLimit") int dailyLimit);
 }
