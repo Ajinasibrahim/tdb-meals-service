@@ -39,4 +39,33 @@ class OrderEntityTest {
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
         assertThat(order.getItems()).hasSize(2);
     }
+
+    @Test
+    void cancel_confirmedThenCancelledAgain_transitionsOnceIdempotently() {
+        // arrange
+        Instant placedAt = Instant.parse("2026-04-10T04:00:00Z");
+        Instant firstCancelAt = Instant.parse("2026-04-10T04:15:00Z");
+        Instant secondCancelAt = Instant.parse("2026-04-10T04:30:00Z");
+        Order order =
+                Order.create(
+                        UUID.randomUUID(),
+                        "Arjun Nair",
+                        "+919876543210",
+                        "Main Dining Hall",
+                        LocalDate.of(2026, 4, 10),
+                        "key-2",
+                        "hash-2",
+                        placedAt,
+                        ZoneId.of("Asia/Kolkata"));
+
+        // act
+        boolean firstResult = order.cancel(firstCancelAt);
+        boolean secondResult = order.cancel(secondCancelAt);
+
+        // assert
+        assertThat(firstResult).isTrue();
+        assertThat(secondResult).isFalse();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(order.getCancelledAt()).isEqualTo(firstCancelAt);
+    }
 }

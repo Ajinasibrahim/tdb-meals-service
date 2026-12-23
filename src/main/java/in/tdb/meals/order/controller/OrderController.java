@@ -3,6 +3,7 @@ package in.tdb.meals.order.controller;
 import in.tdb.meals.common.Response;
 import in.tdb.meals.order.contract.CreateOrderRequest;
 import in.tdb.meals.order.contract.OrderResponse;
+import in.tdb.meals.order.service.OrderCancellationService;
 import in.tdb.meals.order.service.OrderService;
 import in.tdb.meals.order.service.OrderTransactionExecutor.OrderCreationResult;
 
@@ -30,6 +31,7 @@ public class OrderController {
     public static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 
     private final OrderService orderService;
+    private final OrderCancellationService orderCancellationService;
 
     @PostMapping
     public ResponseEntity<Response<OrderResponse>> createOrder(
@@ -46,5 +48,11 @@ public class OrderController {
     @GetMapping("/{orderId}")
     public ResponseEntity<Response<OrderResponse>> getOrderById(@PathVariable UUID orderId) {
         return ResponseEntity.ok(Response.of(orderService.getOrderById(orderId), "Order fetched"));
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    public ResponseEntity<Response<OrderResponse>> cancelOrder(@PathVariable UUID orderId) {
+        return ResponseEntity.ok(
+                Response.of(orderCancellationService.cancelOrder(orderId), "Order cancelled"));
     }
 }

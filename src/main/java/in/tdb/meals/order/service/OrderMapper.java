@@ -25,6 +25,7 @@ final class OrderMapper {
                 order.getTotalAmount(),
                 order.getPlacedAt(),
                 order.getPlacedDateIst(),
+                order.getCancelledAt(),
                 itemResponses);
     }
 
