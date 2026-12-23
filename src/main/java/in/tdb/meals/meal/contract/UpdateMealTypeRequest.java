@@ -1,0 +1,20 @@
+package in.tdb.meals.meal.contract;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+
+public record UpdateMealTypeRequest(
+        @Size(min = 2, max = 100, message = "Meal type name must be 2 to 100 characters")
+                String name,
+        @DecimalMin(value = "0.01", message = "Price must be at least 0.01")
+                @DecimalMax(value = "999999.99", message = "Price must not exceed 999999.99")
+                @Digits(
+                        integer = 6,
+                        fraction = 2,
+                        message = "Price must have at most 6 integer and 2 fractional digits")
+                BigDecimal price,
+        Boolean active) {}
