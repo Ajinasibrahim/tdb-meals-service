@@ -43,4 +43,20 @@ public interface DailyMealQuotaRepository extends JpaRepository<DailyMealQuota, 
             @Param("mealDate") LocalDate mealDate,
             @Param("quantity") int quantity,
             @Param("dailyLimit") int dailyLimit);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = false)
+    @Query(
+            """
+            UPDATE DailyMealQuota q
+            SET q.bookedQty = CASE
+                WHEN q.bookedQty >= :quantity THEN q.bookedQty - :quantity
+                ELSE 0
+            END
+            WHERE q.mealTypeId = :mealTypeId
+              AND q.mealDate = :mealDate
+            """)
+    int decrementBookedQty(
+            @Param("mealTypeId") UUID mealTypeId,
+            @Param("mealDate") LocalDate mealDate,
+            @Param("quantity") int quantity);
 }

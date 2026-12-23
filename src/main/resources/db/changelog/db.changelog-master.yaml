@@ -7,3 +7,5 @@ databaseChangeLog:
       file: db/changelog/changes/003-add-order-search-indexes.sql
   - include:
       file: db/changelog/changes/004-add-daily-limits.sql
+  - include:
+      file: db/changelog/changes/005-add-order-cancelled-at.sql

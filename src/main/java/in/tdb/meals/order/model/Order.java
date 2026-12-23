@@ -75,6 +75,9 @@ public class Order {
     @Column(name = "placed_date_ist", nullable = false, updatable = false)
     private LocalDate placedDateIst;
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
     @OneToMany(
             mappedBy = "order",
             cascade = CascadeType.ALL,
@@ -139,6 +142,15 @@ public class Order {
         this.items.add(item);
         this.totalAmount =
                 this.totalAmount.add(item.getLineTotal()).setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    public boolean cancel(Instant cancelledAt) {
+        if (this.status == OrderStatus.CANCELLED) {
+            return false;
+        }
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledAt = Objects.requireNonNull(cancelledAt, "cancelledAt must not be null");
+        return true;
     }
 
     public List<OrderItem> getItems() {

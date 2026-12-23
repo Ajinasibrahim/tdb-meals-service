@@ -19,4 +19,5 @@ public record OrderResponse(
         BigDecimal totalAmount,
         Instant placedAt,
         LocalDate placedDateIst,
+        Instant cancelledAt,
         List<OrderItemResponse> items) {}
