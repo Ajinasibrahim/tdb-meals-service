@@ -3,7 +3,9 @@ package in.tdb.meals.order.service;
 import in.tdb.meals.centre.service.CentreService;
 import in.tdb.meals.exception.ApiException;
 import in.tdb.meals.exception.ErrorCode;
+import in.tdb.meals.meal.model.DailyMealQuota;
 import in.tdb.meals.meal.model.MealType;
+import in.tdb.meals.meal.repository.DailyMealQuotaRepository;
 import in.tdb.meals.meal.repository.MealTypeRepository;
 import in.tdb.meals.order.contract.CreateOrderRequest;
 import in.tdb.meals.order.contract.OrderItemRequest;
@@ -14,11 +16,13 @@ import in.tdb.meals.order.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +38,7 @@ public class OrderTransactionExecutor {
 
     private final CentreService centreService;
     private final MealTypeRepository mealTypeRepository;
+    private final DailyMealQuotaRepository quotaRepository;
     private final OrderRepository orderRepository;
     private final Clock appClock;
 
@@ -69,6 +74,15 @@ public class OrderTransactionExecutor {
                         Map.of("mealTypeId", mealTypeId));
             }
             mealType.assertAvailableForCentre(request.centreId());
+        }
+
+        // sortedItems is ordered by mealTypeId ascending to avoid multi-item lock deadlocks.
+        for (OrderItemRequest item : sortedItems) {
+            MealType mealType = mealTypesById.get(item.mealTypeId());
+            Integer dailyLimit = mealType.getDailyLimit();
+            if (dailyLimit != null) {
+                reserveQuota(mealType, request.mealDate(), item.quantity(), dailyLimit);
+            }
         }
 
         Order order =
@@ -119,5 +133,43 @@ public class OrderTransactionExecutor {
         return new OrderCreationResult(response, false);
     }
 
+    private void reserveQuota(MealType mealType, LocalDate mealDate, int quantity, int dailyLimit) {
+        int updated =
+                quotaRepository.incrementIfWithinLimit(
+                        mealType.getId(), mealDate, quantity, dailyLimit);
+        if (updated == 1) {
+            return;
+        }
+
+        DailyMealQuota quota =
+                quotaRepository
+                        .findByMealTypeAndDateForUpdate(mealType.getId(), mealDate)
+                        .orElse(null);
+        if (quota == null) {
+            DailyMealQuota created = DailyMealQuota.createEmpty(mealType.getId(), mealDate);
+            created.reserve(quantity, dailyLimit, mealType.getName());
+            try {
+                quotaRepository.saveAndFlush(created);
+            } catch (DataIntegrityViolationException ex) {
+                throw new QuotaRowRaceException(ex);
+            }
+            return;
+        }
+
+        // Throws DAILY_LIMIT_EXCEEDED with exact remaining count when full without mutating the
+        // managed entity; if room appeared concurrently right after the UPDATE above, retry.
+        if (quota.getBookedQty() + quantity > dailyLimit) {
+            quota.reserve(quantity, dailyLimit, mealType.getName());
+        }
+        throw new QuotaRowRaceException(
+                new IllegalStateException("Quota row appeared concurrently during reservation"));
+    }
+
     public record OrderCreationResult(OrderResponse order, boolean created) {}
+
+    public static class QuotaRowRaceException extends RuntimeException {
+        public QuotaRowRaceException(Throwable cause) {
+            super("Daily quota row was created concurrently", cause);
+        }
+    }
 }

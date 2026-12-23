@@ -5,4 +5,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record MealTypeResponse(
-        UUID id, UUID centreId, String name, BigDecimal price, boolean active, Instant createdAt) {}
+        UUID id,
+        UUID centreId,
+        String name,
+        BigDecimal price,
+        boolean active,
+        Integer dailyLimit,
+        Instant createdAt) {}

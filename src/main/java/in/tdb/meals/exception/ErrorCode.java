@@ -7,6 +7,8 @@ public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Request validation failed"),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "Resource not found"),
     DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "Resource already exists"),
+    DAILY_LIMIT_EXCEEDED(
+            HttpStatus.CONFLICT, "Order exceeds the remaining daily limit for a meal type"),
     MEAL_TYPE_INACTIVE(HttpStatus.UNPROCESSABLE_ENTITY, "Meal type is not active"),
     MEAL_TYPE_CENTRE_MISMATCH(
             HttpStatus.UNPROCESSABLE_ENTITY, "Meal type does not belong to the requested centre"),

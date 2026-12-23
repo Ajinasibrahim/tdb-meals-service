@@ -3,6 +3,8 @@ package in.tdb.meals.meal.contract;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -21,4 +23,7 @@ public record CreateMealTypeRequest(
                         fraction = 2,
                         message = "Price must have at most 6 integer and 2 fractional digits")
                 BigDecimal price,
-        Boolean active) {}
+        Boolean active,
+        @Min(value = 1, message = "Daily limit must be at least 1")
+                @Max(value = 100000, message = "Daily limit must not exceed 100000")
+                Integer dailyLimit) {}

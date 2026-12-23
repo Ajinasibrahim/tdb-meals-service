@@ -40,7 +40,13 @@ public class MealTypeService {
         }
         boolean active = request.active() == null || request.active();
         MealType mealType =
-                MealType.create(centreId, trimmedName, request.price(), active, appClock.instant());
+                MealType.create(
+                        centreId,
+                        trimmedName,
+                        request.price(),
+                        active,
+                        request.dailyLimit(),
+                        appClock.instant());
         try {
             mealType = mealTypeRepository.saveAndFlush(mealType);
         } catch (DataIntegrityViolationException ex) {
@@ -91,7 +97,12 @@ public class MealTypeService {
                     "A meal type with this name already exists at the centre",
                     Map.of("centreId", centreId, "name", request.name().trim()));
         }
-        mealType.update(request.name(), request.price(), request.active());
+        mealType.update(
+                request.name(),
+                request.price(),
+                request.active(),
+                request.dailyLimit(),
+                Boolean.TRUE.equals(request.clearDailyLimit()));
         try {
             mealType = mealTypeRepository.saveAndFlush(mealType);
         } catch (DataIntegrityViolationException ex) {
@@ -110,6 +121,7 @@ public class MealTypeService {
                 mealType.getName(),
                 mealType.getPrice(),
                 mealType.isActive(),
+                mealType.getDailyLimit(),
                 mealType.getCreatedAt());
     }
 }
