@@ -41,6 +41,9 @@ public class MealType {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    @Column(name = "daily_limit")
+    private Integer dailyLimit;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -50,27 +53,49 @@ public class MealType {
             String name,
             BigDecimal price,
             boolean active,
+            Integer dailyLimit,
             Instant createdAt) {
         this.id = id;
         this.centreId = centreId;
         this.name = name;
         this.price = price;
         this.active = active;
+        this.dailyLimit = dailyLimit;
         this.createdAt = createdAt;
     }
 
     public static MealType create(
             UUID centreId, String name, BigDecimal price, boolean active, Instant createdAt) {
+        return create(centreId, name, price, active, null, createdAt);
+    }
+
+    public static MealType create(
+            UUID centreId,
+            String name,
+            BigDecimal price,
+            boolean active,
+            Integer dailyLimit,
+            Instant createdAt) {
         return new MealType(
                 UUID.randomUUID(),
                 Objects.requireNonNull(centreId, "centreId must not be null"),
                 normalizeName(name),
                 normalizePrice(price),
                 active,
+                validateDailyLimit(dailyLimit),
                 Objects.requireNonNull(createdAt, "createdAt must not be null"));
     }
 
     public void update(String newName, BigDecimal newPrice, Boolean newActive) {
+        update(newName, newPrice, newActive, null, false);
+    }
+
+    public void update(
+            String newName,
+            BigDecimal newPrice,
+            Boolean newActive,
+            Integer newDailyLimit,
+            boolean clearDailyLimit) {
         if (newName != null) {
             this.name = normalizeName(newName);
         }
@@ -80,6 +105,22 @@ public class MealType {
         if (newActive != null) {
             this.active = newActive;
         }
+        if (clearDailyLimit) {
+            this.dailyLimit = null;
+        } else if (newDailyLimit != null) {
+            this.dailyLimit = validateDailyLimit(newDailyLimit);
+        }
+    }
+
+    private static Integer validateDailyLimit(Integer dailyLimit) {
+        if (dailyLimit == null) {
+            return null;
+        }
+        if (dailyLimit < 1 || dailyLimit > 100_000) {
+            throw new ApiException(
+                    ErrorCode.VALIDATION_FAILED, "Daily limit must be between 1 and 100000");
+        }
+        return dailyLimit;
     }
 
     public void assertAvailableForCentre(UUID expectedCentreId) {
