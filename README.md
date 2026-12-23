@@ -47,10 +47,10 @@ API docs: `http://localhost:8080/swagger-ui.html`
 
 ## Pull Requests
 
-- P1 – Meals and Orders API: _(pending)_
-- P2 – Order Search: _(pending)_
-- P3 – Daily Limits: _(pending)_
-- P4 – Cancellation and Daily Collection: _(pending)_
+- P1 – Meals and Orders API: https://github.com/Ajinasibrahim/tdb-meals-service/pull/1
+- P2 – Order Search: https://github.com/Ajinasibrahim/tdb-meals-service/pull/2
+- P3 – Daily Limits: https://github.com/Ajinasibrahim/tdb-meals-service/pull/3
+- P4 – Cancellation and Daily Collection: https://github.com/Ajinasibrahim/tdb-meals-service/pull/4
 
 ## Production Readiness Notes
 
